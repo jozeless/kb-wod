@@ -1,5 +1,5 @@
 import { findWorkout } from '../data/catalog.js';
-import { completedSessions, dateKey, trainingDate } from './progress-analytics.js';
+import { completedSessions, sessionsInPeriod, trainingDate } from './progress-analytics.js';
 import { fastestRound, roundAmrapFinalResults } from './round-amrap-results.js';
 
 const average = values => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -38,18 +38,8 @@ export function fastestPerformanceRound(points) {
 }
 
 export function summarizeWorkoutPerformance(sessions, {workoutId, durationSeconds, periodDays = null, now = new Date()}) {
-  const today = dateKey(now);
-  let earliest = null;
-  if (periodDays !== null) {
-    // Inclusive local calendar days, including today. Set noon before shifting across DST.
-    const start = new Date(now);
-    start.setHours(12, 0, 0, 0);
-    start.setDate(start.getDate() - (periodDays - 1));
-    earliest = dateKey(start);
-  }
-  const points = sessions.filter(session => session.workoutId === workoutId &&
-    session.durationSeconds === durationSeconds && session.day <= today &&
-    (earliest === null || session.day >= earliest));
+  const points = sessionsInPeriod(sessions, periodDays, now).filter(session =>
+    session.workoutId === workoutId && session.durationSeconds === durationSeconds);
   const first = points[0] ?? null;
   const latest = points.at(-1) ?? null;
   let best = null;

@@ -3,7 +3,7 @@ import { civilDate, civilKey, dateKey, monday, trainingDate } from './progress-a
 export const defaultWeeklyGoal = 4;
 export const isWeeklyGoal = value => Number.isInteger(value) && value >= 1 && value <= 7;
 
-function localMonday(date) {
+export function localMonday(date) {
   return monday(civilDate(date.getFullYear(), date.getMonth() + 1, date.getDate()));
 }
 

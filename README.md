@@ -18,7 +18,7 @@ Iron Twist and Saturday Morning Beef detail pages offer optional **Watch referen
 
 All five share one round-based timer, Focus Mode, Results and explicit-save workflow. Classic Iron retains its seven-exercise circuit and saved-record format. The mini WODs have five exercises, ten total repetitions each (five per side when applicable); Deadlift + Halo is one combined exercise. A 3-2-1 countdown precedes the continuous AMRAP. Press **Ronda completa** only after a full circuit; an automatic 20-second rest stays inside the workout countdown. Pause/Resume freezes both clocks.
 
-Results retain completed rounds, additional repetitions (0–69 for Classic Iron, 0–49 for each mini, 0–74 for Iron Arms), and precise full-round times excluding countdown, rest and paused time. History shows all round times and highlights the fastest. Progress keeps an independent all-time fastest round for each WOD, alongside the existing monthly statistics and calendar. Performance records never compare different WODs. Core Blast and Saturday Morning Beef keep separate fastest-round records for historical five-minute and new ten-minute sessions. The PWA cache is `kb2-static-v46`.
+Results retain completed rounds, additional repetitions (0–69 for Classic Iron, 0–49 for each mini, 0–74 for Iron Arms), and precise full-round times excluding countdown, rest and paused time. History shows all round times and highlights the fastest. Progress keeps an independent all-time fastest round for each WOD, alongside the existing monthly statistics and calendar. Performance records never compare different WODs. Core Blast and Saturday Morning Beef keep separate fastest-round records for historical five-minute and new ten-minute sessions. The PWA cache is `kb2-static-v47`.
 
 Workout Performance in Progress charts completed rounds and recorded average round times by workout, duration and period. It uses saved sessions available to the current account, including offline history. The improvement percentage compares completed rounds.
 
@@ -27,6 +27,8 @@ Weekly Consistency tracks local Monday–Sunday weeks. A day with one or more sa
 Hall of Fame combines lifetime activity, workout records separated by duration, and eight workout-count achievements. It recalculates from eligible saved workouts visible in Progress. Recorded time only includes sessions with a stored duration. The longest goal streak uses the goal history on this device.
 
 Muscle Balance estimates upper-body, core and lower-body activity from completed rounds in compatible saved workouts. Its [calculation and exercise classification](docs/MUSCLE_BALANCE.md) explain the coefficients and treatment of historical results.
+
+Training Volume and exercise load progression use optional confirmed exercise weights. [Weight tracking and calculation details](docs/TRAINING_VOLUME.md) explain the workflow and historical coverage.
 
 The pre-start countdown is outside the workout. Sessions stay in memory until the full workout finishes and the user explicitly presses **Save Workout**. There are no draft saves or recovery actions. Early End, refresh or leaving discards the unsaved workout. A failed final save retains the result for retry. Audio and training work without an account.
 

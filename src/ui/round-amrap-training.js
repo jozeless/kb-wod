@@ -1,6 +1,8 @@
 import { RoundAmrapTimer, createRoundAmrapCues } from '../domain/round-amrap-timer.js';
 import { createRoundAmrapSession, roundAmrapFinalResults, parseRoundAmrapPartialReps, partialRepMaximum } from '../domain/round-amrap-results.js';
 import { currentUserId } from '../cloud/identity.js';
+import { rememberSavedExerciseLoads } from '../storage/weight-preferences.js';
+import { exerciseLoadEditor } from './exercise-loads.js';
 import { completeSession } from '../storage/session-store.js';
 import { createWorkoutAudio } from '../platform/workout-audio.js';
 import { syncStatus } from './account.js';
@@ -9,7 +11,7 @@ import { roundTimesView } from './round-times.js';
 import { el, button, heading } from './components.js';
 
 /** Completed-only lifecycle: the round counter and rest deadline never leave memory. */
-export function createRoundAmrapTraining(workout, {onExit, onHistory}) {
+export function createRoundAmrapTraining(workout, {onExit, onHistory, weights}) {
   const id = crypto.randomUUID();
   let record = {...createRoundAmrapSession(workout, null, id), ownerId: currentUserId()};
   const root = el('div', {className: 'active-workout'});
@@ -42,11 +44,12 @@ export function createRoundAmrapTraining(workout, {onExit, onHistory}) {
       }
     }
     partialRepsInput.addEventListener('input', () => { message.textContent = ''; try { readPartialReps(); } catch { /* Keep the entry and its inline error. */ } });
-    form = {message, saveButton, partialRepsInput, readPartialReps};
+    const loads = exerciseLoadEditor(workout, record.ownerId, {prepared: weights, reviewing: true});
+    form = {message, saveButton, partialRepsInput, readPartialReps, loads};
     root.replaceChildren(heading(workout.name.toUpperCase(), 'Workout Results', `All ${workout.durationSeconds / 60} minutes are complete. Only complete ${workout.exercises.length}-exercise rounds count.`),
       el('p', {}, `Completed rounds: ${s.completedRounds}`), roundTimesView(record.results, workout.durationSeconds * 1000),
       el('label', {for: inputId}, el('span', {}, 'Additional repetitions'), partialRepsInput), hint, error,
-      saveButton, message, button('Return to Today', onExit, true));
+      loads.root, saveButton, message, button('Return to Today', onExit, true));
   }
   async function save() {
     if (disposed || busy || record.status === 'completed') return;
@@ -56,15 +59,28 @@ export function createRoundAmrapTraining(workout, {onExit, onHistory}) {
     catch { form.partialRepsInput.focus(); return; }
     try { record.results = roundAmrapFinalResults({...record, results: {...record.results, partialReps}}); }
     catch (error) { form.message.textContent = error.message; return; }
-    busy = true; form.saveButton.disabled = true; form.partialRepsInput.disabled = true; form.message.textContent = 'Saving workout…';
+    let confirmedLoads;
+    try { confirmedLoads = form.loads.read(); } catch { return; }
+    if (confirmedLoads?.length) record.exerciseLoads = confirmedLoads;
+    else delete record.exerciseLoads;
+    busy = true; form.saveButton.disabled = true; form.partialRepsInput.disabled = true;
+    form.loads.setDisabled(true); form.message.textContent = 'Saving workout…';
     try {
       const saved = await completeSession(record);
-      if (disposed) return;
       record = saved;
-      root.replaceChildren(heading('SAVED', 'Workout saved', 'Your completed rounds were saved locally.'), syncStatus(record),
+      let preferenceNotice = null;
+      if (saved.exerciseLoads?.length) {
+        try {
+          await rememberSavedExerciseLoads(workout, saved);
+        } catch {
+          preferenceNotice = el('p', {role: 'status'}, 'Weights were saved with this workout. This device could not remember them for next time.');
+        }
+      }
+      if (disposed) return;
+      root.replaceChildren(heading('SAVED', 'Workout saved', 'Your completed rounds were saved locally.'), syncStatus(record), ...(preferenceNotice ? [preferenceNotice] : []),
         button('View saved session', () => onHistory(record.id)), button('Return to Today', onExit, true));
     } catch { if (!disposed) form.message.textContent = 'Workout could not be saved. Your rounds are still here. Retry Save Workout.'; }
-    finally { busy = false; if (!disposed) { form.saveButton.disabled = false; form.partialRepsInput.disabled = false; } }
+    finally { busy = false; if (!disposed) { form.saveButton.disabled = false; form.partialRepsInput.disabled = false; form.loads.setDisabled(false); } }
   }
   function update(audible = true) {
     if (disposed || finished) return;

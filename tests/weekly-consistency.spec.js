@@ -22,13 +22,13 @@ async function seed(page, sessions) {
   }, sessions);
 }
 
-test('weekly history and scheduled goals survive v46 cache replacement and offline restart', async ({page, context}) => {
+test('weekly history and scheduled goals survive v47 cache replacement and offline restart', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-27T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v45');
-    await cache.put(new URL('./', location.href), new Response('v45 fixture'));
+    const cache = await caches.open('kb2-static-v46');
+    await cache.put(new URL('./', location.href), new Response('v46 fixture'));
   });
   const historicalDays = ['09', '10', '11', '12', '16', '17', '18', '19'];
   await seed(page, [...historicalDays.map(day => [`nov-${day}`, `2026-11-${day}`, 1200000]),
@@ -37,8 +37,8 @@ test('weekly history and scheduled goals survive v46 cache replacement and offli
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v46');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v45');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v47');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v46');
 
   const view = card(page);
   await expect(goal(view)).toHaveValue('4');

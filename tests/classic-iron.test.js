@@ -61,9 +61,9 @@ test('completed-only results accept zero, reject unfinished/malformed counts and
   for(const n of [-1,1.5,NaN,Infinity,'2',null,undefined,Number.MAX_SAFE_INTEGER+1]){record.results={completedRounds:n};assert.throws(()=>finalResults(record),/non-negative whole/);}
   record.results={completedRounds:0};const analysis=analyzeProgress([{...record,status:'completed'}],{year:2026,month:11},()=>true);assert.equal(analysis.month.workouts,1);assert.equal(analysis.month.activeDurationMs,1200000);
 });
-test('new completed-only controller has one final write and no draft, weight, automatic interval or recovery persistence',()=>{
+test('new completed-only controller has one final write and no draft, automatic interval or recovery persistence',()=>{
   const source=fs.readFileSync(new URL('../src/ui/round-amrap-training.js',import.meta.url),'utf8');assert.doesNotMatch(source,/putDraft|getSession|restorePaused|localStorage|createWeightField/);assert.equal((source.match(/await completeSession\(record\)/g)||[]).length,1);assert.match(source,/record.ownerId !== currentUserId/);
-  const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');assert.match(worker,/kb2-static-v46/);
+  const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');assert.match(worker,/kb2-static-v47/);
   for(const file of ['src/data/classic-iron.js','src/domain/round-amrap-timer.js','src/domain/classic-iron-results.js','src/ui/round-amrap-training.js','src/ui/round-amrap-presentation.js','styles/hm-round-amrap.css'])assert.ok(worker.includes(`'./${file}'`),file);
 });
 const generalizedModules = new Set(['src/domain/classic-iron-results.js', 'src/domain/classic-iron-progress.js',

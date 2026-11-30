@@ -2,9 +2,9 @@ import { libraryWorkouts } from '../data/catalog.js';
 import { formatRoundTime } from '../domain/round-amrap-results.js';
 import { summarizeWorkoutPerformance } from '../domain/workout-performance.js';
 import { el } from './components.js';
+import { progressSeriesChart } from './progress-chart.js';
 
 const number = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
-const shortDate = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric'});
 const fullDate = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short'});
 const modes = [
   ['completedRounds', 'Completed rounds'],
@@ -18,79 +18,16 @@ function selector(title, options, selected) {
   return {input, label: el('label', {}, title, input)};
 }
 
-function svgNode(name, attributes, content) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', name);
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-  if (content !== undefined) node.textContent = content;
-  return node;
-}
-
 function performanceChart(points, mode) {
   const timed = mode === 'averageRoundTimeMs';
-  const title = timed ? 'Average round time' : 'Completed rounds';
-  const format = timed ? formatRoundTime : String;
-  const measured = points.filter(point => point[mode] !== null);
-  if (!measured.length) return el('p', {}, 'No valid round times are recorded for this selection.');
-
-  const svg = svgNode('svg', {class: 'progress-chart', viewBox: '0 0 360 174', role: 'img',
-    'aria-label': `${title} by session date. ${measured.length} plotted. Latest plotted value ${format(measured.at(-1)[mode])}.`});
-  const left = 48, right = 318, top = 12, bottom = 135;
-  const maximum = measured.reduce((max, point) => Math.max(max, point[mode]), 0);
-  const unit = timed ? 1000 : 1;
-  const step = Math.max(1, Math.ceil(maximum / (4 * unit))) * unit;
-  const y = value => bottom - value / (4 * step) * (bottom - top);
-  const lastIndex = measured.length - 1;
-  const firstDate = measured[0].date;
-  const dateSpan = measured[lastIndex].date - firstDate;
-  function x(index) {
-    if (lastIndex === 0) return (left + right) / 2;
-    const fraction = dateSpan ? (measured[index].date - firstDate) / dateSpan : index / lastIndex;
-    return left + fraction * (right - left);
-  }
-
-  svg.append(svgNode('path', {class: 'progress-axis', d: `M${left} ${top} V${bottom} H${right}`}));
-  for (let tick = 0; tick <= 4; tick++) {
-    const value = tick * step;
-    svg.append(svgNode('text', {x: left - 7, y: y(value), 'text-anchor': 'end', 'dominant-baseline': 'middle'}, format(value)));
-  }
-  if (measured.length > 1) svg.append(svgNode('polyline', {class: 'progress-line',
-    points: measured.map((point, index) => `${x(index)},${y(point[mode])}`).join(' ')}));
-
-  for (const [index, point] of measured.entries()) {
-    const latest = index === lastIndex;
-    const marker = svgNode('circle', {cx: x(index), cy: y(point[mode]), r: latest ? 6 : 4,
-      class: latest ? 'progress-latest-point' : 'progress-point'});
-    marker.append(svgNode('title', {}, `${fullDate.format(point.date)} · ${format(point[mode])}${latest ? ' · Latest plotted result' : ''}`));
-    svg.append(marker);
-  }
-  const middleIndex = measured.findIndex((point, index) =>
-    point.day !== measured[0].day && point.day !== measured[lastIndex].day &&
-    x(index) >= left + (right - left) / 3 && x(index) <= right - (right - left) / 3);
-  const ticks = new Set([0, ...(middleIndex >= 0 ? [middleIndex] : []), lastIndex]);
-  let previousDay;
-  for (const index of ticks) {
-    const point = measured[index];
-    if (point.day === previousDay) continue;
-    svg.append(svgNode('text', {x: x(index), y: bottom + 19, 'text-anchor': 'middle'}, shortDate.format(point.date)));
-    previousDay = point.day;
-  }
-  svg.append(svgNode('text', {x: (left + right) / 2, y: 172, 'text-anchor': 'middle'}, 'Session date'));
-
-  const table = el('table', {},
-    el('caption', {}, `${title} by session date, oldest first`),
-    el('thead', {}, el('tr', {}, el('th', {scope: 'col'}, 'Session date'), el('th', {scope: 'col'}, title))));
-  const body = el('tbody');
-  for (const [index, point] of measured.entries()) {
-    body.append(el('tr', {}, el('th', {scope: 'row'}, fullDate.format(point.date)),
-      el('td', {}, format(point[mode]), index === lastIndex ? ' · Latest plotted result' : null)));
-  }
-  table.append(body);
-
-  return el('figure', {className: 'progress-performance-chart'},
-    el('figcaption', {}, timed ? 'Average round time per session. Lower times indicate faster rounds.' : 'Completed rounds per session. The highlighted point is the latest result.'),
-    svg,
-    measured.length === 1 ? el('p', {}, 'Only one result is available for this chart.') : null,
-    el('details', {}, el('summary', {}, 'View chart data'), table));
+  return progressSeriesChart(points.filter(point => point[mode] !== null).map(point =>
+    ({date: point.date, day: point.day, value: point[mode]})), {
+    title: timed ? 'Average round time' : 'Completed rounds',
+    format: timed ? formatRoundTime : String,
+    unit: timed ? 1000 : 1,
+    description: timed ? 'Average round time per session. Lower times indicate faster rounds.' : 'Completed rounds per session. The highlighted point is the latest result.',
+    emptyMessage: 'No valid round times are recorded for this selection.',
+  });
 }
 
 function performanceMetrics(summary) {

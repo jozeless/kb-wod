@@ -29,20 +29,20 @@ async function sessions(page, fixtures, storeLocally) {
   }, {fixtures, storeLocally});
 }
 
-test('shows lifetime history, separated workout records, and live medals offline after v46 activation', async ({page, context}) => {
+test('shows lifetime history, separated workout records, and live medals offline after v47 activation', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v45');
-    await cache.put(new URL('./', location.href), new Response('v45 fixture'));
+    const cache = await caches.open('kb2-static-v46');
+    await cache.put(new URL('./', location.href), new Response('v46 fixture'));
   });
   await page.goto('./#progress');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v46');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v45');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v47');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v46');
   await context.setOffline(true);
   await page.reload();
 

@@ -22,13 +22,13 @@ async function seed(page, sessions) {
   }, sessions);
 }
 
-test('weekly history and scheduled goals survive v44 cache replacement and offline restart', async ({page, context}) => {
+test('weekly history and scheduled goals survive v45 cache replacement and offline restart', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-27T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v43');
-    await cache.put(new URL('./', location.href), new Response('v43 fixture'));
+    const cache = await caches.open('kb2-static-v44');
+    await cache.put(new URL('./', location.href), new Response('v44 fixture'));
   });
   const historicalDays = ['09', '10', '11', '12', '16', '17', '18', '19'];
   await seed(page, [...historicalDays.map(day => [`nov-${day}`, `2026-11-${day}`, 1200000]),
@@ -37,8 +37,8 @@ test('weekly history and scheduled goals survive v44 cache replacement and offli
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v44');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v43');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v45');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v44');
 
   const view = card(page);
   await expect(goal(view)).toHaveValue('4');
@@ -80,7 +80,7 @@ test('weekly history and scheduled goals survive v44 cache replacement and offli
   await expect(metric(view, 'Longest weekly streak')).toHaveText('2 weeks');
   await expect(history.getByRole('listitem').first()).toContainText('1 of 4 active days');
   await expect(history.getByRole('listitem').first()).toContainText('Goal not met');
-  for (const name of ['Monthly overview', 'Monthly training calendar', 'Workout Performance', 'Classic Iron · Fastest Round — All Time']) {
+  for (const name of ['Monthly overview', 'Monthly training calendar', 'Workout Performance', 'Classic Iron workout records']) {
     await expect(page.getByRole('region', {name, exact: true})).toBeVisible();
   }
 });

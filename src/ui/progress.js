@@ -1,11 +1,10 @@
-import { libraryWorkouts } from '../data/catalog.js';
 import { completedSessions, monthlyOverview, shiftMonth } from '../domain/progress-analytics.js';
-import { fastestWorkoutRound } from '../domain/round-amrap-progress.js';
+import { analyzeHallOfFame } from '../domain/hall-of-fame.js';
+import { hallOfFameView } from './hall-of-fame.js';
 import { workoutPerformanceSessions } from '../domain/workout-performance.js';
 import { workoutPerformanceView } from './workout-performance.js';
 import { duration, localDay, metric, monthlyCalendar, section, weeklyConsistencyView } from './progress-cards.js';
 import { weeklyGoalKey } from '../storage/weekly-goal.js';
-import { formatRoundTime } from '../domain/round-amrap-results.js';
 import { listSessions } from '../storage/session-store.js';
 import { canReadLocal, currentUserId } from '../cloud/identity.js';
 import { auth, sync } from '../cloud/runtime.js';
@@ -14,10 +13,11 @@ import { el, button, heading, emptyState } from './components.js';
 
 export function progressView() {
   const now = new Date(); let month = {year: now.getFullYear(), month: now.getMonth() + 1}, overview = null;
-  let disposed = false, generation = 0, owner = currentUserId(), fastest = null;
+  let disposed = false, generation = 0, owner = currentUserId(), performanceSessions = [];
   const root = el('div', {className: 'hm-progress'}), content = el('div', {className: 'progress-content', 'aria-live': 'polite'});
   const performance = workoutPerformanceView();
-  const weekly = weeklyConsistencyView();
+  const hall = hallOfFameView();
+  const weekly = weeklyConsistencyView(summary => hall.update(analyzeHallOfFame(summary, performanceSessions)));
   const monthTitle = el('h2', {id: 'progress-month'});
   const previous = button('← Previous month', () => changeMonth(-1), true), next = button('Next month →', () => changeMonth(1), true);
   const navigation = el('div', {className: 'progress-month-nav', 'aria-label': 'Month navigation'}, previous, monthTitle, next);
@@ -29,34 +29,19 @@ export function progressView() {
       metric('Active duration', overview.workouts ? duration(overview.activeDurationMs) : 'No sessions'), metric('Active days', overview.activeDays), metric('Active weeks', overview.activeWeeks)));
     if (!overview.workouts) monthly.append(emptyState('No completed workouts this month', 'Only saved completed sessions count. Your weekly plan and unfinished drafts do not add training days.'));
     if (overview.missingDurations) monthly.append(el('p', {className: 'progress-notice'}, `Active duration is recorded for ${overview.durationSessions} of ${overview.workouts} sessions. ${overview.missingDurations} missing or invalid duration ${overview.missingDurations === 1 ? 'entry is' : 'entries are'} excluded.`));
-    const personalRecords = libraryWorkouts.map(workout => {
-      const record = section(`${workout.name} · Fastest Round — All Time`);
-      for (const [durationSeconds, best] of fastest[workout.id]) {
-        if (workout.historicalDurations) record.append(el('h3', {}, `${durationSeconds / 60}-minute sessions`));
-        if (best) record.append(el('dl', {className: 'progress-overview'}, metric('Best round', formatRoundTime(best.durationMs)),
-          metric('Workout date', new Date(best.startedAt).toLocaleDateString()), metric('Round number', best.roundNumber)));
-        else record.append(el('p', {}, 'Round times not recorded'));
-      }
-      return record;
-    });
-    content.replaceChildren(monthly, weekly.root, monthlyCalendar(overview.weeks), performance.root, ...personalRecords);
+    content.replaceChildren(monthly, weekly.root, monthlyCalendar(overview.weeks), performance.root, hall.root);
   }
   async function load() {
     const ticket = ++generation, identity = currentUserId(); owner = identity;
-    overview = null; fastest = null; content.replaceChildren(el('p', {role: 'status'}, 'Loading saved sessions…')); content.setAttribute('aria-busy', 'true'); render();
+    overview = null; performanceSessions = []; content.replaceChildren(el('p', {role: 'status'}, 'Loading saved sessions…')); content.setAttribute('aria-busy', 'true'); render();
     try {
       const records = await listSessions();
       if (disposed || ticket !== generation || identity !== currentUserId()) return;
       const sessions = completedSessions(records, canReadLocal);
       overview = monthlyOverview(sessions, month);
+      performanceSessions = workoutPerformanceSessions(records, canReadLocal);
+      performance.update(performanceSessions);
       weekly.update(sessions, identity);
-      fastest = Object.fromEntries(libraryWorkouts.map(workout => [
-        workout.id,
-        [workout.durationSeconds, ...(workout.historicalDurations ?? [])].map(durationSeconds => [
-          durationSeconds, fastestWorkoutRound(records, canReadLocal, workout.id, durationSeconds),
-        ]),
-      ]));
-      performance.update(workoutPerformanceSessions(records, canReadLocal));
       render();
     } catch {
       if (disposed || ticket !== generation || identity !== currentUserId()) return;
@@ -74,5 +59,5 @@ export function progressView() {
   window.addEventListener('kb-session-change', refresh);
   window.addEventListener('storage', storageChanged);
   void load();
-  return {root, dispose() { disposed = true; generation++; weekly.dispose(); offAuth(); offSync(); window.removeEventListener('kb-session-change', refresh); window.removeEventListener('storage', storageChanged); content.replaceChildren(); overview = null; fastest = null; }};
+  return {root, dispose() { disposed = true; generation++; weekly.dispose(); offAuth(); offSync(); window.removeEventListener('kb-session-change', refresh); window.removeEventListener('storage', storageChanged); content.replaceChildren(); overview = null; performanceSessions = []; }};
 }

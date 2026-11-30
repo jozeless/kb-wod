@@ -36,12 +36,16 @@ export function createRoundAmrapSession(workout, storage, id = crypto.randomUUID
 }
 export function roundAmrapFinalResults(record) {
   if (!isRoundAmrap(record.workoutSnapshot) || !record.completedAt || record.activeDurationMs !== record.workoutSnapshot.durationSeconds * 1000) throw new Error('Complete the whole workout before saving.');
-  const rounds = record.results?.completedRounds;
+  return validateRoundAmrapResults(record.results, record.workoutSnapshot);
+}
+
+export function validateRoundAmrapResults(results, workout) {
+  const rounds = results?.completedRounds;
   if (!Number.isSafeInteger(rounds) || rounds < 0) throw new Error('Completed rounds must be a non-negative whole number.');
-  const partialReps = record.results.partialReps === undefined ? 0 : record.results.partialReps;
-  const maximum = partialRepMaximum(record.workoutSnapshot);
+  const partialReps = results.partialReps === undefined ? 0 : results.partialReps;
+  const maximum = partialRepMaximum(workout);
   if (!Number.isInteger(partialReps) || partialReps < 0 || partialReps > maximum) throw new Error(`Enter a whole number from 0 to ${maximum}.`);
-  const times = recordedRoundTimes(record.results, record.workoutSnapshot.durationSeconds * 1000);
+  const times = recordedRoundTimes(results, workout.durationSeconds * 1000);
   return {completedRounds: rounds, partialReps, ...(times === null ? {} : {roundTimesMs: times})};
 }
 

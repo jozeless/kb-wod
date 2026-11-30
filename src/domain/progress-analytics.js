@@ -25,15 +25,27 @@ export const civilKey = date => `${String(date.getUTCFullYear()).padStart(4, '0'
 export function monday(date) {
   const result = new Date(date); result.setUTCDate(result.getUTCDate() - (result.getUTCDay() + 6) % 7); return result;
 }
-export function completedSessions(records, canRead = () => false) {
+export function completedSessions(records, canRead = () => false, eligible = isAvailableSession) {
   const seen = new Set(), result = [];
   for (const record of records) {
-    if (!record || record.status !== 'completed' || !isAvailableSession(record) || !canRead(record) || typeof record.id !== 'string' || !record.id.trim()) continue;
+    if (!record || record.status !== 'completed' || !eligible(record) || !canRead(record) || typeof record.id !== 'string' || !record.id.trim()) continue;
     if (seen.has(record.id)) continue;
     const date = trainingDate(record.startedAt); if (!date) continue;
     seen.add(record.id); result.push({record, date, day: dateKey(date)});
   }
   return result.sort((a, b) => a.date - b.date || a.record.id.localeCompare(b.record.id));
+}
+export function sessionsInPeriod(sessions, periodDays, now = new Date()) {
+  const today = dateKey(now);
+  let earliest = null;
+  if (periodDays !== null) {
+    // Move by local calendar dates so daylight-saving changes preserve the range.
+    const start = new Date(now);
+    start.setHours(12, 0, 0, 0);
+    start.setDate(start.getDate() - (periodDays - 1));
+    earliest = dateKey(start);
+  }
+  return sessions.filter(session => session.day <= today && (earliest === null || session.day >= earliest));
 }
 export function monthlyOverview(sessions, {year, month}) {
   const selected = sessions.filter(s => s.date.getFullYear() === year && s.date.getMonth() + 1 === month);

@@ -1,4 +1,6 @@
 import { completedSessions, monthlyOverview, shiftMonth } from '../domain/progress-analytics.js';
+import { muscleBalanceSessions } from '../domain/muscle-balance.js';
+import { muscleBalanceView } from './muscle-balance.js';
 import { analyzeHallOfFame } from '../domain/hall-of-fame.js';
 import { hallOfFameView } from './hall-of-fame.js';
 import { workoutPerformanceSessions } from '../domain/workout-performance.js';
@@ -17,6 +19,7 @@ export function progressView() {
   const root = el('div', {className: 'hm-progress'}), content = el('div', {className: 'progress-content', 'aria-live': 'polite'});
   const performance = workoutPerformanceView();
   const hall = hallOfFameView();
+  const balance = muscleBalanceView();
   const weekly = weeklyConsistencyView(summary => hall.update(analyzeHallOfFame(summary, performanceSessions)));
   const monthTitle = el('h2', {id: 'progress-month'});
   const previous = button('← Previous month', () => changeMonth(-1), true), next = button('Next month →', () => changeMonth(1), true);
@@ -29,7 +32,7 @@ export function progressView() {
       metric('Active duration', overview.workouts ? duration(overview.activeDurationMs) : 'No sessions'), metric('Active days', overview.activeDays), metric('Active weeks', overview.activeWeeks)));
     if (!overview.workouts) monthly.append(emptyState('No completed workouts this month', 'Only saved completed sessions count. Your weekly plan and unfinished drafts do not add training days.'));
     if (overview.missingDurations) monthly.append(el('p', {className: 'progress-notice'}, `Active duration is recorded for ${overview.durationSessions} of ${overview.workouts} sessions. ${overview.missingDurations} missing or invalid duration ${overview.missingDurations === 1 ? 'entry is' : 'entries are'} excluded.`));
-    content.replaceChildren(monthly, weekly.root, monthlyCalendar(overview.weeks), performance.root, hall.root);
+    content.replaceChildren(monthly, weekly.root, monthlyCalendar(overview.weeks), performance.root, hall.root, balance.root);
   }
   async function load() {
     const ticket = ++generation, identity = currentUserId(); owner = identity;
@@ -41,6 +44,7 @@ export function progressView() {
       overview = monthlyOverview(sessions, month);
       performanceSessions = workoutPerformanceSessions(records, canReadLocal);
       performance.update(performanceSessions);
+      balance.update(muscleBalanceSessions(records, canReadLocal));
       weekly.update(sessions, identity);
       render();
     } catch {

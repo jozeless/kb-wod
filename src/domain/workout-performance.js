@@ -19,13 +19,22 @@ export function workoutPerformanceSessions(records, canRead) {
     try { result = roundAmrapFinalResults(record); } catch { continue; }
     const times = result.roundTimesMs ?? [];
     if (times.reduce((total, ms) => total + ms, 0) > record.activeDurationMs) continue;
+    const round = fastestRound(times);
     sessions.push({
-      workoutId, durationSeconds, date, day, completedRounds: result.completedRounds,
+      workoutId, workoutVersion, durationSeconds, date, day, completedRounds: result.completedRounds,
       averageRoundTimeMs: times.length ? average(times) : null,
-      fastestRoundMs: fastestRound(times)?.durationMs ?? null,
+      fastestRound: round && {...round, sessionId: record.id, startedAt: record.startedAt},
     });
   }
   return sessions;
+}
+
+export function fastestPerformanceRound(points) {
+  let best = null;
+  for (const {fastestRound: round} of points) {
+    if (round && (!best || round.durationMs < best.durationMs)) best = round;
+  }
+  return best;
 }
 
 export function summarizeWorkoutPerformance(sessions, {workoutId, durationSeconds, periodDays = null, now = new Date()}) {
@@ -44,14 +53,12 @@ export function summarizeWorkoutPerformance(sessions, {workoutId, durationSecond
   const first = points[0] ?? null;
   const latest = points.at(-1) ?? null;
   let best = null;
-  let fastestRoundMs = null;
   for (const point of points) {
     if (!best || point.completedRounds > best.completedRounds) best = point;
-    const time = point.fastestRoundMs;
-    if (time !== null && (fastestRoundMs === null || time < fastestRoundMs)) fastestRoundMs = time;
   }
+  const fastest = fastestPerformanceRound(points);
   return {
-    points, first, latest, best, fastestRoundMs,
+    points, first, latest, best, fastest, fastestRoundMs: fastest?.durationMs ?? null,
     averageRounds: points.length ? average(points.map(point => point.completedRounds)) : null,
     improvementPercent: points.length > 1 && first.completedRounds > 0 ?
       (latest.completedRounds - first.completedRounds) / first.completedRounds * 100 : null,

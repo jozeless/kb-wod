@@ -8,7 +8,7 @@ import { loadWeeklyGoals, saveWeeklyGoals } from '../storage/weekly-goal.js';
 import { el } from './components.js';
 
 export const localDay = key => { const [y, m, d] = key.split('-').map(Number); const date = new Date(0); date.setFullYear(y, m - 1, d); date.setHours(12, 0, 0, 0); return date; };
-const dayLabel = key => localDay(key).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
+export const dayLabel = key => localDay(key).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
 export function duration(ms) {
   if (ms === null) return 'Not recorded';
   const seconds = Math.floor(ms / 1000), hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds / 60) % 60;
@@ -45,7 +45,7 @@ function recentWeekHistory(weeks) {
       el('span', {}, `${week.activeDays} of ${week.goal} active days`))));
 }
 
-export function weeklyConsistencyView() {
+export function weeklyConsistencyView(onSummary) {
   const goal = el('select');
   for (let value = 1; value <= 7; value++) goal.append(el('option', {value}, `${value} ${value === 1 ? 'day' : 'days'}`));
   const notice = el('div');
@@ -62,7 +62,8 @@ export function weeklyConsistencyView() {
     let readError = '';
     try { history = loadWeeklyGoals(globalThis.localStorage, owner); }
     catch { readError = 'Weekly goal preferences could not be read. Default goals are shown.'; }
-    const {currentWeek, pendingGoal, recentWeeks, currentStreak, longestStreak} = analyzeWeeklyConsistency(sessions, history);
+    const summary = analyzeWeeklyConsistency(sessions, history);
+    const {currentWeek, pendingGoal, recentWeeks, currentStreak, longestStreak} = summary;
     const {activeDays, goal: activeGoal, completionPercent, workouts, durationSessions, totalDurationMs} = currentWeek;
     goal.value = pendingGoal?.goal ?? activeGoal;
     goal.disabled = saving || Boolean(readError);
@@ -82,6 +83,7 @@ export function weeklyConsistencyView() {
       !workouts ? el('p', {}, 'No saved workouts this week.') : null,
       workouts > durationSessions ? el('p', {}, `Recorded durations available for ${durationSessions} of ${workouts} workouts.`) : null,
       el('h3', {}, 'Last eight completed weeks'), recentWeekHistory(recentWeeks));
+    onSummary(summary);
   }
 
   goal.addEventListener('change', async () => {

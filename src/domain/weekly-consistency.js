@@ -61,11 +61,18 @@ export function analyzeWeeklyConsistency(sessions, history, now = new Date()) {
     return {date: key, day: day.getUTCDate(), workouts: activity?.days.get(key) ?? 0};
   });
 
+  const lifetime = {workouts: 0, durationSessions: 0, totalDurationMs: null, mostActiveWeek: null};
   let longestStreak = 0;
   let consecutive = 0;
   let lastSuccess = null;
   for (const key of [...weeks.keys()].sort()) {
-    if (!weekSummary(key).successful) continue;
+    const activity = weeks.get(key);
+    lifetime.workouts += activity.workouts;
+    lifetime.durationSessions += activity.durationSessions;
+    if (activity.durationSessions) lifetime.totalDurationMs = (lifetime.totalDurationMs ?? 0) + activity.totalDurationMs;
+    const summary = weekSummary(key);
+    if (summary.activeDays >= (lifetime.mostActiveWeek?.activeDays ?? 0)) lifetime.mostActiveWeek = summary;
+    if (!summary.successful) continue;
     const week = trainingDate(`${key}T12:00:00Z`);
     consecutive = lastSuccess && key === civilKey(shiftCivilDay(lastSuccess, 7)) ? consecutive + 1 : 1;
     longestStreak = Math.max(longestStreak, consecutive);
@@ -82,6 +89,6 @@ export function analyzeWeeklyConsistency(sessions, history, now = new Date()) {
       totalDurationMs: activity?.durationSessions ? activity.totalDurationMs : null,
     },
     pendingGoal: history.find(change => change.effectiveWeek === nextStart) ?? null,
-    recentWeeks, currentStreak, longestStreak,
+    recentWeeks, currentStreak, longestStreak, lifetime,
   };
 }

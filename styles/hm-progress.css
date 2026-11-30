@@ -66,3 +66,29 @@
 .hm-progress .weekly-history { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; padding: 0; margin: .75rem 0 0; list-style: none; }
 .hm-progress .weekly-history li { display: grid; gap: .25rem; padding: .6rem; border: 1px solid var(--hm-surface-secondary, #4D4A6A); border-radius: 8px; background: var(--hm-bg, #212227); font-size: .8rem; }
 .hm-progress .weekly-history .weekly-goal-met { border-color: var(--hm-highlight, #EEEF58); }
+.hm-progress .hall-of-fame { border-block-start: 3px solid var(--hm-accent, #B37ACB); }
+.hm-progress .hall-of-fame header h2 { margin-bottom: .15rem; color: var(--hm-highlight, #EEEF58); font-size: 1.6rem; text-transform: uppercase; letter-spacing: .06em; }
+.hm-progress .hall-of-fame header p { margin-top: 0; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.hm-progress .hall-of-fame summary { border-top: 1px solid var(--hm-accent, #B37ACB); }
+.hm-progress .hall-of-fame dd { font-size: 1.1rem; }
+.hm-progress .hall-workouts, .hm-progress .hall-medals { display: grid; gap: .65rem; }
+.hm-progress .hall-workouts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.hm-progress .hall-workout, .hm-progress .hall-medal { min-width: 0; padding: .7rem; border: 1px solid var(--hm-surface-secondary, #4D4A6A); border-radius: 10px; background: var(--hm-bg, #212227); }
+.hm-progress .hall-workout h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.hm-progress .hall-duration h4 { margin: .55rem 0 0; font-size: .85rem; }
+.hm-progress .hall-duration + .hall-duration { border-block-start: 1px solid var(--hm-surface-secondary, #4D4A6A); }
+.hm-progress .hall-duration .progress-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin: .45rem 0; }
+.hm-progress .hall-duration .progress-metric { padding: .4rem; background: var(--hm-surface-primary, #312F4E); }
+.hm-progress .hall-duration p { margin: .3rem 0 .55rem; }
+.hm-progress .hall-medals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); padding: 0; list-style: none; }
+.hm-progress .hall-medal { display: grid; align-content: start; gap: .4rem; }
+.hm-progress .hall-medal span { display: block; font-size: .75rem; }
+.hm-progress .hall-medal svg { display: block; width: 2.25rem; height: 2.25rem; }
+.hm-progress .hall-medal .medal-ribbon, .hm-progress .hall-medal .medal-face { fill: var(--hm-surface-secondary, #4D4A6A); }
+.hm-progress .hall-medal .medal-star { fill: var(--hm-text-primary, #EDECEE); }
+.hm-progress .hall-medal.is-unlocked { border-color: var(--hm-accent, #B37ACB); }
+.hm-progress .hall-medal.is-unlocked strong { color: var(--hm-highlight, #EEEF58); }
+.hm-progress .hall-medal.is-unlocked .medal-ribbon { fill: var(--hm-accent, #B37ACB); }
+.hm-progress .hall-medal.is-unlocked .medal-face { fill: var(--hm-highlight, #EEEF58); }
+.hm-progress .hall-medal.is-unlocked .medal-star { fill: var(--hm-bg, #212227); }
+.hm-progress .hall-next-achievement { font-weight: 700; }

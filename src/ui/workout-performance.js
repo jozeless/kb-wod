@@ -63,8 +63,7 @@ export function workoutPerformanceView() {
   const period = selector('Period', [['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']], 'all');
   const mode = selector('Chart metric', modes, 'completedRounds');
   const results = el('div');
-  const root = el('section', {className: 'progress-section workout-performance', 'aria-label': 'Workout Performance'},
-    el('h2', {}, 'Workout Performance'),
+  const root = el('div', {className: 'workout-performance'},
     el('div', {className: 'progress-performance-filters'}, workout.label, durationControl, period.label, mode.label),
     results);
   let sessions = [];

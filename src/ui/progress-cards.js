@@ -31,7 +31,7 @@ function weekDays(week) {
 }
 
 export function monthlyCalendar(weeks) {
-  return section('Monthly training calendar',
+  return el('div', {},
     el('p', {}, 'Highlighted dates have saved completed workouts. Weeks run Monday–Sunday; counts include only this month.'),
     weekdayLabels(), ...weeks.map(week => el('div', {className: 'progress-week'},
       el('p', {}, `Week of ${dayLabel(week.start)} · ${week.trainedDays} trained ${week.trainedDays === 1 ? 'day' : 'days'}`), weekDays(week))));
@@ -50,7 +50,7 @@ export function weeklyConsistencyView(onSummary) {
   for (let value = 1; value <= 7; value++) goal.append(el('option', {value}, `${value} ${value === 1 ? 'day' : 'days'}`));
   const notice = el('div');
   const results = el('div');
-  const root = section('Weekly consistency', el('label', {}, 'Weekly goal', goal),
+  const root = el('div', {}, el('label', {}, 'Weekly goal', goal),
     el('p', {}, 'Goals are saved on this device. Weeks before your first goal change use a four-day goal.'), notice, results);
   let sessions = [];
   let owner = currentUserId();

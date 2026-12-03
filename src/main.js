@@ -20,7 +20,8 @@ updateFocusChrome();
 let state;
 let session = null;
 let activeHash = '';
-let disposeProgress = () => {};
+let progress = null;
+function stopProgress() { progress?.dispose(); progress = null; }
 function stopSession() { session?.dispose(); session = null; }
 function allowExit() {
   if (session?.inProgress && !window.confirm(session.exitMessage || 'End this workout? Your progress will not be saved.')) return false;
@@ -64,9 +65,9 @@ async function assign(day, workout, owner = auth.user?.id || null) {
   } catch { status.textContent = 'The change could not be saved. Your previous plan has been preserved.'; }
 }
 function render(focus = true) {
-  disposeProgress(); disposeProgress = () => {};
   const [path, query = ''] = location.hash.slice(1).split('?');
   const [page = 'today', id, version] = (path || 'today').split('/');
+  if (page !== 'progress') stopProgress();
   const requestedDay = new URLSearchParams(query).get('day');
   const day = days.includes(requestedDay) ? requestedDay : null;
   let view;
@@ -85,7 +86,7 @@ function render(focus = true) {
     view = libraryView(day, go, (d, workout) => assign(d, workout, owner));
   }
   else if (['workout', 'active', 'result'].includes(page)) view = workoutView(id, version, page, go, startWorkout);
-  else if (page === 'progress') { const progress = progressView(); view = progress.root; disposeProgress = progress.dispose; }
+  else if (page === 'progress') { progress ??= progressView(); view = progress.root; }
   else if (page === 'stats' || page === 'dashboard') view = el('div', {}, heading('COMING LATER', page === 'stats' ? 'Stats' : 'Dashboard', page === 'stats' ? 'Performance over time, by workout.' : 'A place for your training totals.'), emptyState('No statistics yet', 'Advanced statistics are not available yet. Saved sessions can be viewed from the workout detail.'));
   else view = emptyState('Page not found', 'Use the navigation below to continue.');
   // Keep the live auth form attached during status updates: moving/recreating
@@ -125,7 +126,7 @@ window.addEventListener('hashchange', () => {
 });
 // A document restored from the back/forward cache must not resurrect an abandoned session.
 window.addEventListener('pagehide', stopSession);
-window.addEventListener('pageshow', event => { if (event.persisted) render(false); });
+window.addEventListener('pageshow', event => { if (event.persisted) { stopProgress(); render(false); } });
 window.addEventListener('beforeunload', event => {
   if (session?.inProgress) { event.preventDefault(); event.returnValue = ''; }
 });
@@ -146,7 +147,7 @@ function cloudUpdate(){
 sync.subscribe(cloudUpdate);
 auth.subscribe(()=>{
   const next=auth.user?.id||null;
-  if(next!==previousAccount){previousAccount=next;stopSession();void sync.accountChanged();render(false);}
+  if(next!==previousAccount){previousAccount=next;stopSession();stopProgress();void sync.accountChanged();render(false);}
   cloudUpdate();
 });
 window.addEventListener('kb-plan-restored',()=>{try{reloadPlan();render(false);}catch{/* Preserve disabled state. */}});

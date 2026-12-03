@@ -51,8 +51,8 @@ export function hallOfFameView() {
   const lifetime = el('div');
   const workouts = el('div', {className: 'hall-workouts'});
   const achievements = el('div');
-  const root = el('section', {className: 'progress-section hall-of-fame', 'aria-label': 'Hall of Fame'},
-    el('header', {}, el('h2', {}, 'Hall of Fame'), el('p', {}, 'Your best. Your legacy.')),
+  const root = el('div', {className: 'hall-of-fame'},
+    el('header', {}, el('p', {}, 'Your best. Your legacy.')),
     lifetime,
     el('details', {open: ''}, el('summary', {}, 'Workout Records'), workouts),
     el('details', {open: ''}, el('summary', {}, 'Achievements'), achievements));

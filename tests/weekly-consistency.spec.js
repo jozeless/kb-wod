@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { openProgressPanel } from './helpers/progress-panels.js';
 import { mockCloud } from './helpers/cloud.js';
 
 test.use({timezoneId: 'Europe/Amsterdam'});
 
-const card = page => page.getByRole('region', {name: 'Weekly consistency', exact: true});
+const card = page => page.getByRole('region', {name: 'Weekly Consistency', exact: true});
 const goal = section => section.getByRole('combobox', {name: 'Weekly goal', exact: true});
 const metric = (section, name) => section.getByText(name, {exact: true}).locator('xpath=following-sibling::dd');
 
@@ -22,13 +23,13 @@ async function seed(page, sessions) {
   }, sessions);
 }
 
-test('weekly history and scheduled goals survive v47 cache replacement and offline restart', async ({page, context}) => {
+test('weekly history and scheduled goals survive v48 cache replacement and offline restart', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-27T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v46');
-    await cache.put(new URL('./', location.href), new Response('v46 fixture'));
+    const cache = await caches.open('kb2-static-v47');
+    await cache.put(new URL('./', location.href), new Response('v47 fixture'));
   });
   const historicalDays = ['09', '10', '11', '12', '16', '17', '18', '19'];
   await seed(page, [...historicalDays.map(day => [`nov-${day}`, `2026-11-${day}`, 1200000]),
@@ -37,9 +38,10 @@ test('weekly history and scheduled goals survive v47 cache replacement and offli
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v47');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v46');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
 
+  await openProgressPanel(page, 'Weekly Consistency');
   const view = card(page);
   await expect(goal(view)).toHaveValue('4');
   await expect(metric(view, 'Active days this week')).toHaveText('1');
@@ -65,6 +67,7 @@ test('weekly history and scheduled goals survive v47 cache replacement and offli
   await expect(view.getByText('Goal changes to 1 day on Nov 30, 2026.')).toBeVisible();
   await expect(metric(view, 'Goal this week')).toHaveText('4');
   await page.reload();
+  await openProgressPanel(page, 'Weekly Consistency');
   await expect(goal(view)).toHaveValue('1');
   await expect(view.getByText('Goal changes to 1 day on Nov 30, 2026.')).toBeVisible();
   await expect(metric(view, 'Current weekly streak')).toHaveText('2 weeks');
@@ -80,7 +83,8 @@ test('weekly history and scheduled goals survive v47 cache replacement and offli
   await expect(metric(view, 'Longest weekly streak')).toHaveText('2 weeks');
   await expect(history.getByRole('listitem').first()).toContainText('1 of 4 active days');
   await expect(history.getByRole('listitem').first()).toContainText('Goal not met');
-  for (const name of ['Monthly overview', 'Monthly training calendar', 'Workout Performance', 'Classic Iron workout records']) {
+  for (const panel of ['Monthly Training Calendar', 'Workout Performance', 'Hall of Fame']) await openProgressPanel(page, panel);
+  for (const name of ['Monthly overview', 'Monthly Training Calendar', 'Workout Performance', 'Classic Iron workout records']) {
     await expect(page.getByRole('region', {name, exact: true})).toBeVisible();
   }
 });
@@ -89,6 +93,7 @@ test('empty weeks allow immediate changes and isolate saved goals for guest and 
   const cloud = await mockCloud(page);
   await page.clock.setFixedTime(new Date('2026-11-27T12:00:00Z'));
   await page.goto('./#progress');
+  await openProgressPanel(page, 'Weekly Consistency');
   const view = card(page);
   await expect(view.getByText('No saved workouts this week.')).toBeVisible();
   await expect(goal(view).locator('option')).toHaveCount(7);
@@ -108,16 +113,19 @@ test('empty weeks allow immediate changes and isolate saved goals for guest and 
     await page.getByRole('button', {name: 'Log in', exact: true}).click();
     await expect(page.locator('.cloud-indicator')).toHaveText('Synced');
     await page.goto('./#progress');
+    await openProgressPanel(page, 'Weekly Consistency');
   }
   async function logout() {
     await page.goto('./#account');
     await page.getByRole('button', {name: 'Log out', exact: true}).click();
     await expect(page.getByRole('button', {name: 'Log in', exact: true})).toBeVisible();
     await page.goto('./#progress');
+    await openProgressPanel(page, 'Weekly Consistency');
   }
 
   await choose(7);
   await page.reload();
+  await openProgressPanel(page, 'Weekly Consistency');
   await expect(goal(view)).toHaveValue('7');
   await login('alice@example.test');
   await expect(goal(view)).toHaveValue('4');
@@ -131,6 +139,7 @@ test('empty weeks allow immediate changes and isolate saved goals for guest and 
   await login('alice@example.test');
   await expect(goal(view)).toHaveValue('2');
   await page.reload();
+  await openProgressPanel(page, 'Weekly Consistency');
   await expect(goal(view)).toHaveValue('2');
   expect(cloud.sessions.size).toBe(0);
   expect(cloud.calls.filter(call => call.path.includes('goal'))).toEqual([]);

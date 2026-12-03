@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import { openProgressPanel } from './helpers/progress-panels.js';
 import {mockCloud} from './helpers/cloud.js';
 import {installBeepSpy} from './helpers/timer-beeps.js';
 const definitions=[['classic-iron','Classic Iron',1200,69],['core-blast','Core Blast',600,49],['iron-twist','Iron Twist',300,49],['saturday-morning-beef','Saturday Morning Beef',600,49],['iron-arms','Iron Arms',1200,74]];
@@ -28,7 +29,7 @@ for(const [id,name,duration,maximum]of definitions){
   const partial=page.getByRole('spinbutton',{name:'Additional repetitions',exact:true});await expect(partial).toHaveAttribute('max',String(maximum));await partial.fill(String(maximum+1));await page.getByRole('button',{name:'Save Workout',exact:true}).click();expect(await records(page)).toEqual([]);await partial.fill('20');await page.getByRole('button',{name:'Save Workout',exact:true}).click();await expect(page.getByRole('heading',{name:'Workout saved',exact:true})).toBeVisible();
   const [saved]=await records(page);expect(saved.workoutId).toBe(id);expect(saved.activeDurationMs).toBe(duration*1000);expect(saved.results).toEqual({completedRounds:3,partialReps:20,roundTimesMs:[70000,80000,75000]});
   await page.getByRole('button',{name:'View saved session',exact:true}).click();await page.reload();await expect(page.getByText('Additional repetitions: 20',{exact:true})).toBeVisible();for(const text of ['Round 1 — 01:10','Round 2 — 01:20','Round 3 — 01:15'])await expect(page.getByText(text,{exact:true})).toBeVisible();
-  await page.goto('./#progress');await expect(page.getByRole('region',{name:`${name} workout records`,exact:true})).toContainText('01:10');for(const [,other]of definitions.filter(d=>d[0]!==id))await expect(page.getByRole('region',{name:`${other} workout records`,exact:true})).toContainText('Round times not recorded');await context.setOffline(false);
+  await page.goto('./#progress');await openProgressPanel(page, 'Hall of Fame');await expect(page.getByRole('region',{name:`${name} workout records`,exact:true})).toContainText('01:10');for(const [,other]of definitions.filter(d=>d[0]!==id))await expect(page.getByRole('region',{name:`${other} workout records`,exact:true})).toContainText('Round times not recorded');await context.setOffline(false);
  });
  test(`${name}: completed payload synchronizes once under its owner and stays isolated after account switch`,async({page})=>{
   const db=await mockCloud(page);await clock(page);await login(page);
@@ -47,7 +48,7 @@ test('mini WODs and Iron Arms can be assigned independently and survive weekly-p
  await page.reload();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb2.weekly-plan.v1')))).toEqual({Monday:{workoutId:'core-blast',version:1},Wednesday:{workoutId:'iron-twist',version:1},Saturday:{workoutId:'saturday-morning-beef',version:1},Sunday:{workoutId:'iron-arms',version:1}});
 });
 
-test('v47 retains five-minute mini AMRAP history and existing assignments while offline', async ({page, context}) => {
+test('v48 retains five-minute mini AMRAP history and existing assignments while offline', async ({page, context}) => {
   await page.addInitScript(() => {
     window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''};
   });
@@ -56,8 +57,8 @@ test('v47 retains five-minute mini AMRAP history and existing assignments while 
     const {workouts} = await import('./src/data/catalog.js');
     const {createRoundAmrapSession} = await import('./src/domain/round-amrap-results.js');
     const {completeSession} = await import('./src/storage/session-store.js');
-    const oldCache = await caches.open('kb2-static-v46');
-    await oldCache.put(new URL('./src/data/mini-amraps.js', location.href), new Response('v46 fixture'));
+    const oldCache = await caches.open('kb2-static-v47');
+    await oldCache.put(new URL('./src/data/mini-amraps.js', location.href), new Response('v47 fixture'));
     localStorage.setItem('kb2.weekly-plan.v1', JSON.stringify({
       Monday: {workoutId: 'core-blast', version: 1},
       Saturday: {workoutId: 'saturday-morning-beef', version: 1},
@@ -91,7 +92,7 @@ test('v47 retains five-minute mini AMRAP history and existing assignments while 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v46');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
   await context.setOffline(true);
   await page.reload();
 
@@ -111,7 +112,7 @@ test('v47 retains five-minute mini AMRAP history and existing assignments while 
   await page.goto('./#today');
   await expect(page.getByRole('region', {name: 'Monday', exact: true})).toContainText('10:00');
   await expect(page.getByRole('region', {name: 'Saturday', exact: true})).toContainText('10:00');
-  await page.goto('./#progress');
+  await page.goto('./#progress');await openProgressPanel(page, 'Hall of Fame');
   for (const name of ['Core Blast', 'Saturday Morning Beef']) {
     const progress = page.getByRole('region', {name: `${name} workout records`, exact: true});
     await expect(progress.getByRole('heading', {level: 4})).toHaveText(['10-minute sessions', '5-minute sessions']);

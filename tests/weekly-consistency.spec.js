@@ -23,7 +23,7 @@ async function seed(page, sessions) {
   }, sessions);
 }
 
-test('weekly history and scheduled goals survive v48 cache replacement and offline restart', async ({page, context}) => {
+test('weekly history and scheduled goals survive v49 cache replacement and offline restart', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-27T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
@@ -38,7 +38,7 @@ test('weekly history and scheduled goals survive v48 cache replacement and offli
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v49');
   expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
 
   await openProgressPanel(page, 'Weekly Consistency');

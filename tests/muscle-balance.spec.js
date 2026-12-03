@@ -48,20 +48,20 @@ async function expectDistribution(view, percentages) {
   await expect(view.getByRole('img', {name: `Combined distribution. ${shares}.`, exact: true})).toBeVisible();
 }
 
-test('period filters, empty states, and accessible estimates work offline after the v48 upgrade', async ({page, context}) => {
+test('period filters, empty states, and accessible estimates work offline after the v49 upgrade', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v47');
-    await cache.put(new URL('./', location.href), new Response('v47 fixture'));
+    const cache = await caches.open('kb2-static-v48');
+    await cache.put(new URL('./', location.href), new Response('v48 fixture'));
   });
   await page.goto('./#progress');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v49');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v48');
   await context.setOffline(true);
   await page.reload();
 
@@ -91,10 +91,26 @@ test('period filters, empty states, and accessible estimates work offline after 
   await expect(analyzed(view, 3)).toBeVisible();
   await expect(view.getByText(/^6 additional repetitions were left out/)).toBeVisible();
   await expectDistribution(view, [23, 51, 26]);
-  const silhouette = view.getByRole('img', {name: 'Body regions. U for upper body, C for core, L for lower body.'});
-  await expect(silhouette.locator('path')).toHaveCount(3);
-  await expect(silhouette.locator('text')).toHaveText(['U', 'C', 'L']);
-  expect(new Set(await silhouette.locator('path').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).fill))).size).toBe(3);
+  const illustration = view.getByRole('img', {
+    name: 'Front view of the upper body, core, and lower body training regions.', exact: true,
+  });
+  await expect(illustration).toBeVisible();
+  for (const [region, color] of [
+    ['upper', 'rgb(179, 122, 203)'], ['core', 'rgb(238, 239, 88)'], ['lower', 'rgb(129, 149, 186)'],
+  ]) {
+    await expect(illustration.locator(`path.balance-${region}`).first()).toHaveCSS('fill', color);
+  }
+  expect(await illustration.evaluate(svg => {
+    const figure = svg.getBoundingClientRect();
+    const chart = svg.parentElement.getBoundingClientRect();
+    const rows = svg.nextElementSibling.getBoundingClientRect();
+    return figure.height > figure.width && figure.left >= chart.left && figure.right <= rows.left;
+  })).toBe(true);
+  await page.emulateMedia({forcedColors: 'active'});
+  for (const region of ['U', 'C', 'L']) {
+    await expect(illustration.getByText(region, {exact: true})).toBeVisible();
+  }
+  await page.emulateMedia({forcedColors: 'none'});
 
   await period.selectOption('7');
   await expect(analyzed(view, 2)).toBeVisible();
@@ -120,6 +136,7 @@ test('period filters, empty states, and accessible estimates work offline after 
   await openProgressPanel(page, 'Muscle Balance');
   await expect(period).toHaveValue('30');
   await expectDistribution(view, [23, 51, 26]);
+  await expect(illustration).toBeVisible();
 });
 
 test('Muscle Balance follows guest and account visibility after Supabase session downloads', async ({page}) => {

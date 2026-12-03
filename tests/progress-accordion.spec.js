@@ -71,7 +71,7 @@ test('the six Progress panels open independently and are keyboard-accessible at 
   await expectDefaultLayout(page);
 });
 
-test('v48 panels keep filters and chart nodes on the same offline visit without reading storage on toggle', async ({page, context}) => {
+test('v49 panels keep filters and chart nodes on the same offline visit without reading storage on toggle', async ({page, context}) => {
   await localMode(page);
   await page.addInitScript(() => {
     window.sessionReads = 0;
@@ -104,7 +104,7 @@ test('v48 panels keep filters and chart nodes on the same offline visit without 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v49');
   expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
   await context.setOffline(true);
   await page.reload();

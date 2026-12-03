@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openProgressPanel } from './helpers/progress-panels.js';
 import { mockCloud } from './helpers/cloud.js';
 
 test.use({timezoneId: 'Europe/Amsterdam'});
@@ -47,23 +48,24 @@ async function expectDistribution(view, percentages) {
   await expect(view.getByRole('img', {name: `Combined distribution. ${shares}.`, exact: true})).toBeVisible();
 }
 
-test('period filters, empty states, and accessible estimates work offline after the v47 upgrade', async ({page, context}) => {
+test('period filters, empty states, and accessible estimates work offline after the v48 upgrade', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v46');
-    await cache.put(new URL('./', location.href), new Response('v46 fixture'));
+    const cache = await caches.open('kb2-static-v47');
+    await cache.put(new URL('./', location.href), new Response('v47 fixture'));
   });
   await page.goto('./#progress');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v47');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v46');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
   await context.setOffline(true);
   await page.reload();
 
+  await openProgressPanel(page, 'Muscle Balance');
   const view = balance(page);
   const period = view.getByRole('combobox', {name: 'Muscle Balance period'});
   await expect(period).toHaveValue('30');
@@ -109,11 +111,13 @@ test('period filters, empty states, and accessible estimates work offline after 
   await expect(view.getByText(/Additional repetitions lack an exercise label/)).toBeVisible();
   await expect(view.getByText(/mechanical workload require measurements outside this estimate/)).toBeVisible();
   expect(await view.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-  for (const name of ['Monthly overview', 'Weekly consistency', 'Workout Performance', 'Hall of Fame']) {
+  for (const panel of ['Weekly Consistency', 'Workout Performance', 'Hall of Fame']) await openProgressPanel(page, panel);
+  for (const name of ['Monthly overview', 'Weekly Consistency', 'Workout Performance', 'Hall of Fame']) {
     await expect(page.getByRole('region', {name, exact: true})).toBeVisible();
   }
 
   await page.reload();
+  await openProgressPanel(page, 'Muscle Balance');
   await expect(period).toHaveValue('30');
   await expectDistribution(view, [23, 51, 26]);
 });
@@ -141,6 +145,7 @@ test('Muscle Balance follows guest and account visibility after Supabase session
     await page.getByRole('button', {name: 'Log in', exact: true}).click();
     await expect(page.locator('.cloud-indicator')).toHaveText('Synced');
     await page.goto('./#progress');
+    await openProgressPanel(page, 'Muscle Balance');
   }
 
   const view = balance(page);
@@ -152,6 +157,7 @@ test('Muscle Balance follows guest and account visibility after Supabase session
   await page.getByRole('button', {name: 'Log out', exact: true}).click();
   await expect(page.getByRole('button', {name: 'Log in', exact: true})).toBeVisible();
   await page.goto('./#progress');
+  await openProgressPanel(page, 'Muscle Balance');
   await expect(analyzed(view, 1)).toBeVisible();
   await expectDistribution(view, [26, 34, 40]);
 

@@ -1,7 +1,7 @@
 import { exerciseLoadOptions, summarizeExerciseLoads, summarizeTrainingVolume } from '../domain/training-volume.js';
 import { el } from './components.js';
 import { formatKg } from './exercise-loads.js';
-import { metric, section } from './progress-cards.js';
+import { metric } from './progress-cards.js';
 import { progressSeriesChart } from './progress-chart.js';
 
 const number = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
@@ -46,13 +46,12 @@ export function trainingVolumeView() {
   const configuration = select([['1', 'One kettlebell'], ['2', 'Two kettlebells'], ['bodyweight', 'Bodyweight']], '1');
   const volume = el('div');
   const progression = el('div');
-  const root = section('Training Volume',
+  const root = el('div', {className: 'training-volume'},
     el('label', {}, 'Training Volume period', period),
     el('p', {}, 'Recorded volume multiplies known repetitions by confirmed external load. Mechanical work, energy expenditure and muscle growth require other measurements.'),
     volume,
     el('details', {}, el('summary', {}, 'Exercise load progression'),
       el('label', {}, 'Exercise', exercise), el('label', {}, 'Equipment', configuration), progression));
-  root.classList.add('training-volume');
 
   function renderProgression() {
     const summary = summarizeExerciseLoads(comparable, exercise.value, configuration.value);

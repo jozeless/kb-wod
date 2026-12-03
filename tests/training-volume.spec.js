@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { openProgressPanel } from './helpers/progress-panels.js';
 import { mockCloud } from './helpers/cloud.js';
 
 test.use({timezoneId: 'Europe/Amsterdam'});
 const date = '2026-11-30T12:00:00Z';
 const weights = page => page.locator('details.hm-exercise-loads');
 const load = (page, name) => weights(page).getByRole('combobox', {name: `${name} load`, exact: true});
-const volume = page => page.getByRole('region', {name: 'Training Volume', exact: true});
+const volume = page => page.getByRole('region', {name: 'Strength & Training Volume', exact: true});
 const metric = (section, name) => section.getByText(name, {exact: true}).locator('xpath=following-sibling::dd');
 const stored = page => page.evaluate(async () => (await import('./src/storage/session-store.js')).listSessions());
 
@@ -68,17 +69,17 @@ async function seed(page, fixtures) {
   }, fixtures);
 }
 
-test('optional weights can be corrected and remembered offline after v47 without changing saved sessions', async ({page, context}) => {
+test('optional weights can be corrected and remembered offline after v48 without changing saved sessions', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await clock(page);
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v46');
-    await cache.put(new URL('./', location.href), new Response('v46 fixture'));
+    const cache = await caches.open('kb2-static-v47');
+    await cache.put(new URL('./', location.href), new Response('v47 fixture'));
   });
   await offlineReady(page, './#workout/classic-iron/1');
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v47');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v46');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
   await context.setOffline(true);
   await page.reload();
 
@@ -117,6 +118,7 @@ test('optional weights can be corrected and remembered offline after v47 without
   await expect(history.getByText('Bodyweight', {exact: true})).toBeVisible();
   await expect(history.getByText('Unrecorded', {exact: true})).toHaveCount(5);
   await page.goto('./#progress');
+  await openProgressPanel(page, 'Strength & Training Volume');
   await expect(metric(volume(page), 'Recorded external-load volume')).toHaveText('175 kg·reps');
   await expect(metric(volume(page), 'Total known repetitions')).toHaveText('70');
   await expect(metric(volume(page), 'Weight-data coverage')).toHaveText('28.57%');
@@ -143,6 +145,7 @@ test('volume charts show missing weeks, confirmed zero, period coverage, and com
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date(date));
   await page.goto('./#progress');
+  await openProgressPanel(page, 'Strength & Training Volume');
   const view = volume(page);
   await expect(view.getByText('No compatible saved workouts in this period.')).toBeVisible();
   await expect(metric(view, 'Recorded external-load volume')).toHaveText('Not recorded');
@@ -190,7 +193,8 @@ test('volume charts show missing weeks, confirmed zero, period coverage, and com
   const selector = view.getByRole('combobox', {name: 'Exercise', exact: true});
   await selector.selectOption({label: 'KB Thrusters · Classic Iron'});
   await expect(view.getByText('No confirmed loads for this exercise and equipment in the selected period.')).toBeVisible();
-  for (const name of ['Monthly overview', 'Weekly consistency', 'Workout Performance', 'Hall of Fame', 'Muscle Balance']) {
+  for (const panel of ['Weekly Consistency', 'Workout Performance', 'Hall of Fame', 'Muscle Balance']) await openProgressPanel(page, panel);
+  for (const name of ['Monthly overview', 'Weekly Consistency', 'Workout Performance', 'Hall of Fame', 'Muscle Balance']) {
     await expect(page.getByRole('region', {name, exact: true})).toBeVisible();
   }
   expect(await view.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -236,6 +240,7 @@ test('offline weight metadata synchronizes and downloads intact while account pr
   await editWeights(page);
   await expect(load(page, 'Rotational Thruster')).toHaveValue('unknown');
   await page.goto('./#progress');
+  await openProgressPanel(page, 'Strength & Training Volume');
   await expect(metric(volume(page), 'Recorded external-load volume')).toHaveText('Not recorded');
 
   const otherContext = await browser.newContext({baseURL});
@@ -247,6 +252,7 @@ test('offline weight metadata synchronizes and downloads intact while account pr
     const [downloaded] = await stored(other);
     expect(downloaded.exerciseLoads).toEqual(saved.exerciseLoads);
     await other.goto('./#progress');
+    await openProgressPanel(other, 'Strength & Training Volume');
     await expect(metric(volume(other), 'Recorded external-load volume')).toHaveText('60 kg·reps');
     await other.goto('./#workout/iron-twist/1');
     await editWeights(other);

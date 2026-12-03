@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openProgressPanel } from './helpers/progress-panels.js';
 import { mockCloud } from './helpers/cloud.js';
 
 test.use({timezoneId: 'Europe/Amsterdam'});
@@ -29,23 +30,24 @@ async function sessions(page, fixtures, storeLocally) {
   }, {fixtures, storeLocally});
 }
 
-test('shows lifetime history, separated workout records, and live medals offline after v47 activation', async ({page, context}) => {
+test('shows lifetime history, separated workout records, and live medals offline after v48 activation', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
   await page.goto('./manifest.webmanifest');
   await page.evaluate(async () => {
-    const cache = await caches.open('kb2-static-v46');
-    await cache.put(new URL('./', location.href), new Response('v46 fixture'));
+    const cache = await caches.open('kb2-static-v47');
+    await cache.put(new URL('./', location.href), new Response('v47 fixture'));
   });
   await page.goto('./#progress');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v47');
-  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v46');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
+  expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
   await context.setOffline(true);
   await page.reload();
 
+  await openProgressPanel(page, 'Hall of Fame');
   const view = hall(page);
   const medals = view.getByRole('list', {name: 'Workout count achievements'});
   await expect(medals.getByRole('listitem', {name: / · Locked · /})).toHaveCount(8);
@@ -98,7 +100,8 @@ test('shows lifetime history, separated workout records, and live medals offline
   await expect(core).toBeHidden();
   await view.getByText('Workout Records', {exact: true}).click();
   await expect(core).toBeVisible();
-  for (const name of ['Monthly overview', 'Weekly consistency', 'Monthly training calendar', 'Workout Performance']) {
+  for (const panel of ['Weekly Consistency', 'Monthly Training Calendar', 'Workout Performance']) await openProgressPanel(page, panel);
+  for (const name of ['Monthly overview', 'Weekly Consistency', 'Monthly Training Calendar', 'Workout Performance']) {
     await expect(page.getByRole('region', {name, exact: true})).toBeVisible();
   }
 
@@ -148,6 +151,7 @@ test('Hall of Fame follows guest and account visibility after Supabase session d
     await page.getByRole('button', {name: 'Log in', exact: true}).click();
     await expect(page.locator('.cloud-indicator')).toHaveText('Synced');
     await page.goto('./#progress');
+    await openProgressPanel(page, 'Hall of Fame');
   }
 
   const view = hall(page);
@@ -161,6 +165,7 @@ test('Hall of Fame follows guest and account visibility after Supabase session d
   await page.getByRole('button', {name: 'Log out', exact: true}).click();
   await expect(page.getByRole('button', {name: 'Log in', exact: true})).toBeVisible();
   await page.goto('./#progress');
+  await openProgressPanel(page, 'Hall of Fame');
   await expect(metric(view, 'Lifetime completed workouts')).toHaveText('1');
   await expect(metric(classic, 'Fastest recorded round')).toHaveText('01:30');
 

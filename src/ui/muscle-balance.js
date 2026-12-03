@@ -1,6 +1,5 @@
 import { summarizeMuscleBalance } from '../domain/muscle-balance.js';
 import { el } from './components.js';
-import { section } from './progress-cards.js';
 
 const periods = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']];
 const regionKeys = {upper: 'U', core: 'C', lower: 'L'};
@@ -50,11 +49,10 @@ export function muscleBalanceView() {
   const period = el('select', {}, ...periods.map(([value, label]) => el('option', {value}, label)));
   period.value = '30';
   const results = el('div');
-  const root = section('Muscle Balance', el('label', {}, 'Muscle Balance period', period), results,
+  const root = el('div', {className: 'muscle-balance'}, el('label', {}, 'Muscle Balance period', period), results,
     el('details', {}, el('summary', {}, 'How Muscle Balance is calculated'),
       el('p', {}, 'Each completed round contributes the prescribed repetitions of every exercise in the saved circuit. Fixed coefficients divide those repetitions across the three regions. Additional repetitions lack an exercise label in saved results and are left out.'),
       el('p', {}, 'These percentages estimate the distribution of recorded exercise activity. Muscle growth, strength, muscle activation and mechanical workload require measurements outside this estimate. Actual kettlebell weight is unavailable to this calculation.')));
-  root.classList.add('muscle-balance');
 
   function render() {
     const days = period.value === 'all' ? null : Number(period.value);

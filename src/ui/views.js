@@ -1,4 +1,6 @@
 import { libraryWorkouts, findWorkout, typeLabel } from '../data/catalog.js';
+import { currentUserId } from '../cloud/identity.js';
+import { exerciseLoadEditor } from './exercise-loads.js';
 import { workoutDetails } from './workout-details.js';
 import { days } from '../domain/planning.js';
 import { el, button, heading, workoutCard, emptyState } from './components.js';
@@ -32,8 +34,16 @@ export function workoutView(id, version, stage, go, startWorkout) {
   const w = findWorkout(id, version);
   if (!w) return emptyState('Workout unavailable', 'This workout version is not in the library. Use Today or Library to continue.');
   const view = el('div', {}, button('← Library', () => go('#library'), true), w.phases.length && stage === 'workout' ? null : heading(`${w.code ? w.code + " · " : ""}${typeLabel(w.type)}${w.demo ? " · DEMO" : ""} · VERSION ${w.version}`, w.name, stage === 'active' ? 'Active Workout' : stage === 'result' ? 'Save Result' : 'Workout Detail'));
+  const owner = currentUserId();
+  const weights = exerciseLoadEditor(w, owner);
+  const start = button('Start Workout', () => {
+    if (owner !== currentUserId()) return;
+    let prepared;
+    try { prepared = weights.read(); } catch { return; }
+    startWorkout(w, prepared);
+  });
   if (w.phases.length && stage === 'active') {
-    view.append(emptyState('Ready when you are', 'This link does not start the timer automatically.'), button('Start Workout', () => startWorkout(w)));
+    view.append(emptyState('Ready when you are', 'This link does not start the timer automatically.'), weights.root, start);
     return view;
   }
   if (stage === 'result') {
@@ -41,7 +51,7 @@ export function workoutView(id, version, stage, go, startWorkout) {
   }
   if (w.phases.length && stage === 'workout') {
     view.classList.add('hm-detail-view');
-    view.append(workoutDetails(w), button('Start Workout', () => startWorkout(w)));
+    view.append(workoutDetails(w), weights.root, start);
     view.append(button('View saved sessions', () => go(`#history/${w.id}`), true));
     return view;
   }

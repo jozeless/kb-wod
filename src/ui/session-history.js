@@ -1,4 +1,5 @@
 import { isAvailableSession } from '../data/catalog.js';
+import { savedExerciseLoads } from './exercise-loads.js';
 import { roundTimesView } from './round-times.js';
 import { canReadLocal } from '../cloud/identity.js';
 import { syncStatus } from './account.js';
@@ -23,7 +24,10 @@ export function savedSessionView(id, go) {
     root.replaceChildren(heading('SAVED WORKOUT', record.workoutSnapshot.name, `Version ${record.workoutVersion} · ${new Date(record.startedAt).toLocaleString()}`),
       syncStatus(record), el('p', {}, `Active duration: ${formatTime(record.activeDurationMs)}`), el('p', {}, `Finished: ${new Date(record.completedAt).toLocaleString()}`));
     root.append(el('p', {}, `Completed rounds: ${value(record.results.completedRounds)}`), el('p', {}, `Additional repetitions: ${value(record.results.partialReps === undefined ? 0 : record.results.partialReps)}`),
-      roundTimesView(record.results, record.workoutSnapshot.durationSeconds * 1000), button('← Saved workouts', () => go(`#history/${record.workoutId}`), true));
+      roundTimesView(record.results, record.workoutSnapshot.durationSeconds * 1000));
+    const loads = savedExerciseLoads(record.workoutSnapshot, record.exerciseLoads);
+    if (loads) root.append(loads);
+    root.append(button('← Saved workouts', () => go(`#history/${record.workoutId}`), true));
   }).catch(() => root.replaceChildren(emptyState('Session unavailable', 'This saved session could not be read.'), button('← Library', () => go('#library'), true)));
   return root;
 }

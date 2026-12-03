@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { findWorkout, libraryWorkouts } from '../src/data/catalog.js';
 import { exerciseMuscleShares } from '../src/data/muscle-classification.js';
 import { muscleBalanceSessions, summarizeMuscleBalance } from '../src/domain/muscle-balance.js';
+import { workoutRepetitionSessions } from '../src/domain/session-repetitions.js';
 import { createRoundAmrapSession } from '../src/domain/round-amrap-results.js';
 
 const now = new Date(2026, 10, 30, 12);
@@ -25,7 +26,7 @@ function saved(id, workoutId, days, rounds, {duration, partialReps, ...overrides
 }
 
 function summarize(records, days = 30) {
-  return summarizeMuscleBalance(muscleBalanceSessions(records, canRead), days, now);
+  return summarizeMuscleBalance(muscleBalanceSessions(workoutRepetitionSessions(records, canRead)), days, now);
 }
 
 test('all released exercises have exactly three normalized, documented shares and unknown IDs have none', () => {
@@ -66,7 +67,7 @@ test('compatible five- and ten-minute snapshots give equal activity per round ac
     const current = saved('now', workoutId, 1, 1);
     const historical = saved('then', workoutId, 8, 1, {duration: 300, activeDurationMs: null});
     delete historical.workoutSnapshot.historicalDurations;
-    const rows = muscleBalanceSessions([current, historical], canRead);
+    const rows = muscleBalanceSessions(workoutRepetitionSessions([current, historical], canRead));
     assert.deepEqual(rows[0].estimate.activity, rows[1].estimate.activity);
     assert.equal(summarize([current, historical]).analyzedSessions, 2);
   }

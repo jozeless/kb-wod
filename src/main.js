@@ -26,16 +26,16 @@ function allowExit() {
   if (session?.inProgress && !window.confirm(session.exitMessage || 'End this workout? Your progress will not be saved.')) return false;
   stopSession(); return true;
 }
-function startWorkout(workout) {
+function startWorkout(workout, weights) {
   if (session && !allowExit()) return;
   activeHash = `#active/${workout.id}/${workout.version}`;
   if (!findWorkout(workout.id, workout.version)) return;
-  session = resultSession(workout);
+  session = resultSession(workout, weights);
   if (location.hash === activeHash) render(); else go(activeHash);
 }
 
-function resultSession(workout) {
-  return createRoundAmrapTraining(workout, { onExit: () => { if (allowExit()) go('#today'); }, onHistory: id => { stopSession(); go(`#session/${id}`); } });
+function resultSession(workout, weights) {
+  return createRoundAmrapTraining(workout, { weights, onExit: () => { if (allowExit()) go('#today'); }, onHistory: id => { stopSession(); go(`#session/${id}`); } });
 }
 
 function reloadPlan() { state = loadPlan(window.localStorage); state.plan = cleanWeeklyPlan(state.plan); status.textContent = state.error ?? ''; }

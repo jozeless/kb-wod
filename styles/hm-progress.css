@@ -1,4 +1,4 @@
-/* Progress-only surfaces and controls; no styles escape this page. */
+/* Progress surfaces and exercise weight controls. */
 .hm-progress { min-width: 0; color: var(--hm-text-primary, #EDECEE); }
 .hm-progress .progress-month-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .hm-progress .progress-month-nav h2 { flex: 1 1 100%; order: -1; margin: 0; font-size: 1.4rem; }
@@ -113,3 +113,16 @@
   .hm-progress .balance-silhouette path { fill: Canvas; stroke: CanvasText; }
   .hm-progress .balance-silhouette text { fill: CanvasText; }
 }
+.hm-exercise-loads { margin: .75rem 0; padding: .65rem; border: 1px solid var(--hm-surface-secondary, #4D4A6A); border-radius: 10px; }
+.hm-exercise-loads summary { display: list-item; min-height: 44px; padding: .45rem 0; cursor: pointer; font-weight: 700; }
+.hm-exercise-loads label { display: grid; gap: .25rem; margin: .5rem 0; font-size: .85rem; }
+.hm-exercise-loads :is(select, input[type="number"]) { width: 100%; min-height: 44px; min-width: 0; max-width: 100%; font: inherit; }
+.hm-exercise-loads .exercise-load-opt-in { display: flex; align-items: center; gap: .5rem; }
+.hm-exercise-loads .exercise-load-opt-in input { width: 1.25rem; height: 1.25rem; }
+.hm-exercise-loads .exercise-load-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .5rem; }
+.hm-exercise-loads [hidden] { display: none; }
+.hm-exercise-loads .exercise-load-row, .hm-exercise-loads .exercise-load-history div { min-width: 0; padding: .5rem; border-radius: 8px; background: var(--hm-surface-primary, #312F4E); overflow-wrap: anywhere; }
+.hm-exercise-loads output, .hm-exercise-loads dd { color: var(--hm-highlight, #EEEF58); }
+.hm-exercise-loads .exercise-load-history { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .5rem; }
+.hm-exercise-loads .exercise-load-history dd { margin: .25rem 0 0; }
+.hm-progress .training-volume dd { font-size: 1.1rem; }

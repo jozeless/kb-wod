@@ -94,10 +94,17 @@
 .hm-progress .balance-core { --balance-color: var(--hm-highlight, #EEEF58); }
 .hm-progress .balance-lower { --balance-color: #8195BA; }
 .hm-progress .balance-charts { display: grid; grid-template-columns: minmax(3.5rem, 7rem) minmax(0, 1fr); align-items: center; gap: .75rem; max-width: 40rem; }
-.hm-progress .balance-silhouette { display: block; width: 100%; height: auto; }
+.hm-progress .balance-silhouette { display: block; width: 100%; max-width: 6rem; height: auto; justify-self: center; }
 .hm-progress .balance-silhouette path { fill: var(--balance-color); }
+.hm-progress .balance-silhouette :is(.balance-upper, .balance-core, .balance-lower, .balance-head) {
+  stroke: var(--hm-surface-primary, #312F4E);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
 .hm-progress .balance-silhouette .balance-head { fill: var(--hm-surface-secondary, #4D4A6A); }
-.hm-progress .balance-silhouette text { fill: var(--hm-bg, #212227); font-size: 14px; font-weight: 750; }
+.hm-progress .balance-silhouette .balance-shadow { fill: var(--hm-surface-primary, #312F4E); }
+.hm-progress .balance-silhouette .balance-highlight { fill: var(--hm-text-primary, #EDECEE); opacity: .8; }
+.hm-progress .balance-silhouette text { display: none; font-size: 15px; font-weight: 750; }
 .hm-progress .balance-regions { display: grid; gap: .7rem; }
 .hm-progress .balance-region-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .5rem; margin-bottom: .25rem; font-size: .875rem; }
 .hm-progress .balance-region progress { display: block; width: 100%; height: .55rem; accent-color: var(--balance-color); }
@@ -109,7 +116,8 @@
 @media (forced-colors: active) {
   .hm-progress .balance-stack span { border: 1px solid CanvasText; }
   .hm-progress .balance-silhouette path { fill: Canvas; stroke: CanvasText; }
-  .hm-progress .balance-silhouette text { fill: CanvasText; }
+  .hm-progress .balance-silhouette :is(.balance-shadow, .balance-highlight) { display: none; }
+  .hm-progress .balance-silhouette text { display: block; fill: CanvasText; }
 }
 .hm-exercise-loads { margin: .75rem 0; padding: .65rem; border: 1px solid var(--hm-surface-secondary, #4D4A6A); border-radius: 10px; }
 .hm-exercise-loads summary { display: list-item; min-height: 44px; padding: .45rem 0; cursor: pointer; font-weight: 700; }

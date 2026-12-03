@@ -48,7 +48,7 @@ test('mini WODs and Iron Arms can be assigned independently and survive weekly-p
  await page.reload();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb2.weekly-plan.v1')))).toEqual({Monday:{workoutId:'core-blast',version:1},Wednesday:{workoutId:'iron-twist',version:1},Saturday:{workoutId:'saturday-morning-beef',version:1},Sunday:{workoutId:'iron-arms',version:1}});
 });
 
-test('v48 retains five-minute mini AMRAP history and existing assignments while offline', async ({page, context}) => {
+test('v49 retains five-minute mini AMRAP history and existing assignments while offline', async ({page, context}) => {
   await page.addInitScript(() => {
     window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''};
   });

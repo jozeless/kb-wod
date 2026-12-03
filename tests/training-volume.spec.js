@@ -69,7 +69,7 @@ async function seed(page, fixtures) {
   }, fixtures);
 }
 
-test('optional weights can be corrected and remembered offline after v48 without changing saved sessions', async ({page, context}) => {
+test('optional weights can be corrected and remembered offline after v49 without changing saved sessions', async ({page, context}) => {
   await page.addInitScript(() => { window.KB_SUPABASE_CONFIG = {url: '', publishableKey: ''}; });
   await clock(page);
   await page.goto('./manifest.webmanifest');
@@ -78,7 +78,7 @@ test('optional weights can be corrected and remembered offline after v48 without
     await cache.put(new URL('./', location.href), new Response('v47 fixture'));
   });
   await offlineReady(page, './#workout/classic-iron/1');
-  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v48');
+  expect(await page.evaluate(() => caches.keys())).toContain('kb2-static-v49');
   expect(await page.evaluate(() => caches.keys())).not.toContain('kb2-static-v47');
   await context.setOffline(true);
   await page.reload();
